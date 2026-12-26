@@ -207,6 +207,7 @@ collation_tests_arabic
 collation_tests_greek
 collation_tests_mongolian
 collation_tests_polish
+babel_collation_latin1_general_versioned
 column_domain_usage
 constraint_column_usage
 dateadd_internal_df
@@ -502,7 +503,8 @@ tabvar_in_function
 atatuservar
 exec_sp_in_udf
 BABEL-4217
-Test_ISNULL
+Test_ISNULL-before-18_8
+BABEL-7411-before-18_8
 BABEL-4270
 BABEL-4410
 BABEL-4231-before-18_6
@@ -657,3 +659,4 @@ forxml-path-elements-before-17_10-or-18_4
 forxml-before-17_11-or-18_5
 forxml-auto-before-17_11-or-18_5
 BABEL-login-db-long-identifiers
+babel_collation_latin1_general_bin_ks_ws

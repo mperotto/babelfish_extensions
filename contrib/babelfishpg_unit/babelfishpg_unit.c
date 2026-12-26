@@ -77,6 +77,12 @@ TestInfo tests[]=
     {&test_fixeddecimal_int2_gt, true, "GreaterThanCheck_FIXEDDECIMAL_INT2", "babelfish_money_datatype"},
     {&test_fixeddecimal_int2_ne, true, "NotEqualToCheck_FIXEDDECIMAL_INT2", "babelfish_money_datatype"},
     {&test_fixeddecimal_int2_cmp, true, "Comparison_FIXEDDECIMAL_INT2", "babelfish_money_datatype"},
+    {&test_enr_add_tuple_invalidates_tid, true, "ENRAddTuple_InvalidatesTid", "babelfish_enr"},
+    {&test_enr_drop_tuple_pg_dialect_tds, true, "ENRDropTuple_PgDialectOnTds", "babelfish_enr"},
+    {&test_enr_drop_tuple_invalid_tid_errors, true, "ENRDropTuple_InvalidTidErrors", "babelfish_enr"},
+    {&test_enr_snapshot_inval_skipped, true, "ENRSnapshotInval_Skipped", "babelfish_enr"},
+    {&test_tds_numeric_short_values, true, "TdsNumeric_ShortValues", "babelfish_tds_numeric"},
+    {&test_tds_numeric_invalid_length_errors, true, "TdsNumeric_InvalidLengthErrors", "babelfish_tds_numeric"},
 };
 
 
