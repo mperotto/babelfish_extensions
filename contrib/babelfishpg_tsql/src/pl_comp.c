@@ -2381,11 +2381,13 @@ pltsql_current_of_post_analyze(ParseState *pstate, Query *query)
 		Expr	   *relid_eq;
 
 		/* transformCurrentOfExpr() resolved the name if it is our variable */
-		if (cexpr->cursor_name != NULL || cexpr->cursor_param <= 0)
+		if (cexpr->cursor_name != NULL)
 			ereport(ERROR,
 					(errcode(ERRCODE_UNDEFINED_CURSOR),
 					 errmsg("A cursor with the name '%s' does not exist.",
-							cexpr->cursor_name ? cexpr->cursor_name : "?")));
+							cexpr->cursor_name)));
+		if (cexpr->cursor_param <= 0)
+			elog(ERROR, "unresolved cursor reference in WHERE CURRENT OF");
 
 		curvar = (PLtsql_var *) estate->datums[cexpr->cursor_param - 1];
 		if (curvar->dtype != PLTSQL_DTYPE_VAR || !curvar->cursor_current_of)

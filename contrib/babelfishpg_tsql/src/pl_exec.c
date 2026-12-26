@@ -19,9 +19,9 @@
 
 #include "access/detoast.h"
 #include "access/heapam.h"
-#include "access/tableam.h"
 #include "access/htup_details.h"
 #include "access/printtup.h"
+#include "access/tableam.h"
 #include "access/transam.h"
 #include "access/tupconvert.h"
 #include "catalog/pg_inherits.h"
@@ -38,9 +38,9 @@
 #include "nodes/nodeFuncs.h"
 #include "optimizer/optimizer.h"
 #include "parser/parser.h"		/* only needed for GUC variables */
-#include "parser/parsetree.h"
 #include "parser/parse_coerce.h"
 #include "parser/parse_type.h"
+#include "parser/parsetree.h"
 #include "parser/scansup.h"
 #include "storage/proc.h"
 #include "tcop/pquery.h"
@@ -6383,7 +6383,8 @@ current_of_after_execution(PLtsql_execstate *estate, PLtsql_stmt_execsql *stmt,
 	if (processed == 0)
 	{
 		/* Is the statement's target the table the cursor reads at all? */
-		Oid			cursor_relid = DatumGetObjectId(relidvar->value);
+		Oid			cursor_relid = relidvar->isnull ? InvalidOid :
+			DatumGetObjectId(relidvar->value);
 		Oid			target_relid = InvalidOid;
 		List	   *sources = SPI_plan_get_plan_sources(stmt->sqlstmt->plan);
 
@@ -6431,33 +6432,50 @@ current_of_after_execution(PLtsql_execstate *estate, PLtsql_stmt_execsql *stmt,
 	 * clause, the command counter has not been incremented yet.
 	 */
 	CommandCounterIncrement();
+
+	/*
+	 * current_of_check_cursor() made sure that the cursor was positioned, but
+	 * nothing guarantees that it still is once the statement has run.
+	 */
+	if (ctidvar->isnull || relidvar->isnull)
+	{
+		current_of_set_position(estate, curvar, NULL, NULL);
+		return;
+	}
+
 	tid = *DatumGetItemPointer(ctidvar->value);
 	rel = table_open(DatumGetObjectId(relidvar->value), AccessShareLock);
 	snapshot = RegisterSnapshot(GetLatestSnapshot());
 
-	if (rel->rd_tableam == GetHeapamTableAmRoutine())
+	PG_TRY();
 	{
-		TableScanDesc scan = table_beginscan_tid(rel, snapshot);
-		HeapTupleData tuple;
-		Buffer		buffer;
-
-		heap_get_latest_tid(scan, &tid);
-		table_endscan(scan);
-
-		tuple.t_self = tid;
-		if (heap_fetch(rel, snapshot, &tuple, &buffer, false))
+		if (rel->rd_tableam == GetHeapamTableAmRoutine())
 		{
-			values[0] = ItemPointerGetDatum(&tid);
-			values[1] =
-				TransactionIdGetDatum(HeapTupleHeaderGetXmin(tuple.t_data));
-			values[2] = relidvar->value;
-			found = true;
-			ReleaseBuffer(buffer);
+			TableScanDesc scan = table_beginscan_tid(rel, snapshot);
+			HeapTupleData tuple;
+			Buffer		buffer;
+
+			heap_get_latest_tid(scan, &tid);
+			table_endscan(scan);
+
+			tuple.t_self = tid;
+			if (heap_fetch(rel, snapshot, &tuple, &buffer, false))
+			{
+				values[0] = ItemPointerGetDatum(&tid);
+				values[1] =
+					TransactionIdGetDatum(HeapTupleHeaderGetXmin(tuple.t_data));
+				values[2] = relidvar->value;
+				found = true;
+				ReleaseBuffer(buffer);
+			}
 		}
 	}
-
-	UnregisterSnapshot(snapshot);
-	table_close(rel, AccessShareLock);
+	PG_FINALLY();
+	{
+		UnregisterSnapshot(snapshot);
+		table_close(rel, AccessShareLock);
+	}
+	PG_END_TRY();
 
 	current_of_set_position(estate, curvar, found ? values : NULL, nulls);
 }
